@@ -42,11 +42,12 @@ export const CinematicIntroSplash: React.FC<CinematicIntroSplashProps> = ({ onCo
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-neutral-950/95 backdrop-blur-md flex items-center justify-center p-4 sm:p-8 overflow-hidden select-none animate-in fade-in duration-300">
-      {/* Background Soft Ambient Light */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[550px] h-[550px] bg-amber-500/10 rounded-full blur-3xl animate-pulse" />
-      </div>
+    <div
+      className="fixed inset-0 z-50 bg-neutral-950 flex items-center justify-center p-4 sm:p-8 overflow-hidden select-none animate-in fade-in duration-300"
+      style={{
+        backgroundImage: 'radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.14) 0%, transparent 55%)'
+      }}
+    >
 
       {/* Main Clean Card (Simple & Minimal) */}
       <div className="w-full max-w-4xl bg-neutral-900 border-2 sm:border-3 border-neutral-800 rounded-3xl p-6 sm:p-10 shadow-[0_16px_40px_rgba(0,0,0,0.8)] relative z-10 overflow-hidden">

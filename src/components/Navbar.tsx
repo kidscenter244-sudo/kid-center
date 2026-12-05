@@ -13,7 +13,7 @@ interface NavbarProps {
   setActiveTab: (tab: AppNavTab) => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab }) => {
+export const Navbar: React.FC<NavbarProps> = React.memo(({ activeTab, setActiveTab }) => {
   const { user, openAuthModal, isTeacher, logout } = useAuth();
   const { lang, toggleLang, t } = useLanguage();
 
@@ -24,8 +24,8 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab }) => {
     <>
       {/* 1. TOP HEADER */}
       <header className="sticky top-0 sm:top-2 z-40 w-full px-2 sm:px-4 py-1.5">
-        <div className="w-full lg:w-[86%] max-w-6xl mx-auto bg-white/95 backdrop-blur-md border-2 sm:border-3 border-neutral-900 shadow-[0_4px_0_0_#171717] sm:shadow-[0_6px_0_0_#171717] rounded-2xl sm:rounded-3xl px-3 sm:px-5 py-2 flex items-center justify-between gap-2 relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-400 via-rose-500 to-amber-400 animate-pulse" />
+        <div className="w-full lg:w-[86%] max-w-6xl mx-auto bg-white border-2 sm:border-3 border-neutral-900 shadow-[0_4px_0_0_#171717] sm:shadow-[0_6px_0_0_#171717] rounded-2xl sm:rounded-3xl px-3 sm:px-5 py-2 flex items-center justify-between gap-2 relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-400 via-rose-500 to-amber-400" />
 
           {/* Brand Logo */}
           <div
@@ -151,7 +151,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab }) => {
       {/* 2. FLOATING BOTTOM NAVIGATION DOCK */}
       <nav
         aria-label="Bottom Navigation"
-        className="fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[96%] max-w-2xl bg-white/95 backdrop-blur-xl border-2 sm:border-3 border-neutral-900 rounded-2xl sm:rounded-3xl p-1.5 sm:p-2 shadow-[0_6px_0_0_#171717] sm:shadow-[0_8px_0_0_#171717] flex items-center justify-around gap-1 sm:gap-2 select-none"
+        className="fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[96%] max-w-2xl bg-white border-2 sm:border-3 border-neutral-900 rounded-2xl sm:rounded-3xl p-1.5 sm:p-2 shadow-[0_6px_0_0_#171717] sm:shadow-[0_8px_0_0_#171717] flex items-center justify-around gap-1 sm:gap-2 select-none"
       >
         <div className="flex items-center justify-around gap-1 w-full">
           <button
@@ -249,4 +249,4 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab }) => {
       </nav>
     </>
   );
-};
+});

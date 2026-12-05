@@ -1,10 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { sounds } from '../utils/audio';
 import { CHARACTERS, getPlayerPhotoUrl } from '../data/characters';
-import { StudentRosterRecord } from '../types';
-import { Search } from 'lucide-react';
+import { Eye, EyeOff, RefreshCw, Search } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 export const TeacherPortal: React.FC = () => {
@@ -12,6 +11,8 @@ export const TeacherPortal: React.FC = () => {
   const { t } = useLanguage();
 
   const [passcode, setPasscode] = useState('');
+  const [showPasscode, setShowPasscode] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [loginError, setLoginError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [filterTrack, setFilterTrack] = useState<'all' | 'high' | 'needs-practice'>('all');
@@ -21,20 +22,29 @@ export const TeacherPortal: React.FC = () => {
   useEffect(() => {
     if (!isTeacher) return;
     const timer = window.setInterval(() => {
-      refreshStudentRoster().catch(() => undefined);
-    }, 15000);
+      if (document.visibilityState === 'visible') {
+        refreshStudentRoster().catch(() => undefined);
+      }
+    }, 30000);
     return () => window.clearInterval(timer);
   }, [isTeacher, refreshStudentRoster]);
 
   const handleTeacherSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     sounds.playKeyClick();
-    const res = await teacherLogin(passcode);
-    if (!res.success) {
-      setLoginError(res.message);
-    } else {
-      setLoginError('');
-      sounds.playUnlock();
+    setIsSubmitting(true);
+    try {
+      const res = await teacherLogin(passcode);
+      if (!res.success) {
+        setLoginError(res.message);
+        sounds.playWrong();
+      } else {
+        setLoginError('');
+        sounds.playUnlock();
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -57,6 +67,27 @@ export const TeacherPortal: React.FC = () => {
     }
     setTimeout(() => setRewardMsg(''), 3500);
   };
+
+  const filteredStudents = useMemo(() => {
+    const q = searchTerm.toLowerCase();
+    return studentRoster.filter((s) => {
+      const matchesSearch = s.name.toLowerCase().includes(q) || s.email.toLowerCase().includes(q);
+      if (!matchesSearch) return false;
+      if (filterTrack === 'high') return s.accuracy >= 90;
+      if (filterTrack === 'needs-practice') return s.accuracy < 90;
+      return true;
+    });
+  }, [studentRoster, searchTerm, filterTrack]);
+
+  const { totalClassSolved, avgAccuracy, totalCoinsDistributed } = useMemo(() => {
+    const solved = studentRoster.reduce((acc, curr) => acc + curr.totalSolved, 0);
+    const acc =
+      studentRoster.length > 0
+        ? Math.round(studentRoster.reduce((sum, curr) => sum + curr.accuracy, 0) / studentRoster.length)
+        : 100;
+    const coins = studentRoster.reduce((sum, curr) => sum + curr.coins, 0);
+    return { totalClassSolved: solved, avgAccuracy: acc, totalCoinsDistributed: coins };
+  }, [studentRoster]);
 
   if (!isTeacher) {
     return (
@@ -87,45 +118,41 @@ export const TeacherPortal: React.FC = () => {
             <label className="block text-xs font-black uppercase text-neutral-700 mb-1">
               {t('Teacher Access Passcode:', 'رمز دخول المعلم:')}
             </label>
-            <input
-              type="password"
-              required
-              value={passcode}
-              onChange={(e) => setPasscode(e.target.value)}
-              placeholder="••••••••"
-              dir="ltr"
-              className="w-full px-4 py-3 bg-neutral-50 border-2 border-neutral-900 rounded-xl font-mono font-bold text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-amber-400"
-            />
+            <div className="relative">
+              <input
+                type={showPasscode ? 'text' : 'password'}
+                required
+                value={passcode}
+                onChange={(e) => setPasscode(e.target.value)}
+                placeholder="••••••••"
+                dir="ltr"
+                autoComplete="off"
+                className="w-full px-4 pr-11 py-3 bg-neutral-50 border-2 border-neutral-900 rounded-xl font-mono font-bold text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-amber-400"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPasscode((v) => !v)}
+                className="absolute right-3 top-3 text-neutral-400 hover:text-neutral-700 cursor-pointer"
+                aria-label={showPasscode ? 'Hide passcode' : 'Show passcode'}
+              >
+                {showPasscode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
 
           <button
             type="submit"
-            className="w-full py-3.5 bg-neutral-900 hover:bg-neutral-800 text-white border-2 border-neutral-900 rounded-xl font-black text-xs uppercase tracking-wider cursor-pointer shadow-[0_4px_0_0_#171717] active:translate-y-0.5 transition-all"
+            disabled={isSubmitting}
+            className="w-full py-3.5 bg-neutral-900 hover:bg-neutral-800 disabled:opacity-60 text-white border-2 border-neutral-900 rounded-xl font-black text-xs uppercase tracking-wider cursor-pointer shadow-[0_4px_0_0_#171717] active:translate-y-0.5 transition-all"
           >
-            {t('Access Teacher Dashboard →', 'دخول لوحة المعلم ←')}
+            {isSubmitting
+              ? t('Verifying...', 'جاري التحقق...')
+              : t('Access Teacher Dashboard →', 'دخول لوحة المعلم ←')}
           </button>
         </form>
       </div>
     );
   }
-
-  const filteredStudents = studentRoster.filter((s) => {
-    const matchesSearch =
-      s.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.email.toLowerCase().includes(searchTerm.toLowerCase());
-
-    if (!matchesSearch) return false;
-    if (filterTrack === 'high') return s.accuracy >= 90;
-    if (filterTrack === 'needs-practice') return s.accuracy < 90;
-    return true;
-  });
-
-  const totalClassSolved = studentRoster.reduce((acc, curr) => acc + curr.totalSolved, 0);
-  const avgAccuracy =
-    studentRoster.length > 0
-      ? Math.round(studentRoster.reduce((acc, curr) => acc + curr.accuracy, 0) / studentRoster.length)
-      : 100;
-  const totalCoinsDistributed = studentRoster.reduce((acc, curr) => acc + curr.coins, 0);
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
@@ -149,11 +176,25 @@ export const TeacherPortal: React.FC = () => {
           </div>
         </div>
 
-        {rewardMsg && (
-          <div className="px-4 py-2 bg-emerald-100 border-2 border-neutral-900 rounded-xl font-black text-xs text-emerald-950 animate-bounce">
-            {rewardMsg}
-          </div>
-        )}
+        <div className="flex items-center gap-2 self-end md:self-center">
+          <button
+            type="button"
+            onClick={() => {
+              sounds.playKeyClick();
+              refreshStudentRoster().catch(() => undefined);
+            }}
+            className="px-3.5 py-2 bg-neutral-100 hover:bg-neutral-200 border-2 border-neutral-900 rounded-xl font-black text-xs cursor-pointer flex items-center gap-1.5"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>{t('Refresh', 'تحديث')}</span>
+          </button>
+
+          {rewardMsg && (
+            <div className="px-4 py-2 bg-emerald-100 border-2 border-neutral-900 rounded-xl font-black text-xs text-emerald-950">
+              {rewardMsg}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Class Metric Highlights */}
@@ -289,6 +330,8 @@ export const TeacherPortal: React.FC = () => {
                               <img
                                 src={getPlayerPhotoUrl(char)}
                                 alt={char.name}
+                                loading="lazy"
+                                decoding="async"
                                 className="w-full h-full object-cover object-top"
                                 onError={(e) => {
                                   (e.target as HTMLImageElement).src = '/images/players/kane-9.jpg';

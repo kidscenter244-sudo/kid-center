@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 export type AppLanguage = 'en' | 'ar';
 
@@ -34,21 +34,22 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   }, [lang]);
 
-  const setLang = (next: AppLanguage) => {
+  const setLang = useCallback((next: AppLanguage) => {
     setLangState(next);
-  };
+  }, []);
 
-  const toggleLang = () => {
+  const toggleLang = useCallback(() => {
     setLangState((prev) => (prev === 'en' ? 'ar' : 'en'));
-  };
+  }, []);
 
-  const t = (en: string, ar: string) => (lang === 'ar' ? ar : en);
+  const t = useCallback((en: string, ar: string) => (lang === 'ar' ? ar : en), [lang]);
 
-  return (
-    <LanguageContext.Provider value={{ lang, isArabic: lang === 'ar', setLang, toggleLang, t }}>
-      {children}
-    </LanguageContext.Provider>
+  const contextValue = useMemo(
+    () => ({ lang, isArabic: lang === 'ar', setLang, toggleLang, t }),
+    [lang, setLang, toggleLang, t]
   );
+
+  return <LanguageContext.Provider value={contextValue}>{children}</LanguageContext.Provider>;
 };
 
 export const useLanguage = () => {

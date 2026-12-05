@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { CharacterItem } from '../types';
 import { getPlayerPhotoUrl } from '../data/characters';
 import { useLanguage } from '../context/LanguageContext';
 import { sounds } from '../utils/audio';
-import { ChevronLeft, ChevronRight, Trophy, Sparkles, Check, Lock, Zap, Search, Shield, Star } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Trophy, Check, Lock, Zap, Search } from 'lucide-react';
 
 interface PlayerCoverFlowCarouselProps {
   characters: CharacterItem[];
@@ -23,26 +23,36 @@ export const PlayerCoverFlowCarousel: React.FC<PlayerCoverFlowCarouselProps> = (
   onEquipOrBuy,
   userCoins,
   unlockedIds,
-  equippedId,
-  isGoldTheme = false
+  equippedId
 }) => {
   const { t } = useLanguage();
   const [searchTerm, setSearchTerm] = useState('');
   const [filterCategory, setFilterCategory] = useState<'all' | 'ballondor' | 'mythic' | 'legendary' | 'epic'>('all');
+  const [isMobile, setIsMobile] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  );
 
-  const filteredCharacters = characters.filter((c) => {
-    const matchesSearch =
-      c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      c.title.toLowerCase().includes(searchTerm.toLowerCase());
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)');
+    const onChange = () => setIsMobile(mq.matches);
+    onChange();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
-    if (!matchesSearch) return false;
-
-    if (filterCategory === 'ballondor') return c.hasBallonDor;
-    if (filterCategory === 'mythic') return c.tier === 'Mythic';
-    if (filterCategory === 'legendary') return c.tier === 'Legendary';
-    if (filterCategory === 'epic') return c.tier === 'Epic';
-    return true;
-  });
+  const filteredCharacters = useMemo(() => {
+    const q = searchTerm.toLowerCase();
+    return characters.filter((c) => {
+      const matchesSearch =
+        !q || c.name.toLowerCase().includes(q) || c.title.toLowerCase().includes(q);
+      if (!matchesSearch) return false;
+      if (filterCategory === 'ballondor') return c.hasBallonDor;
+      if (filterCategory === 'mythic') return c.tier === 'Mythic';
+      if (filterCategory === 'legendary') return c.tier === 'Legendary';
+      if (filterCategory === 'epic') return c.tier === 'Epic';
+      return true;
+    });
+  }, [characters, searchTerm, filterCategory]);
 
   // Keep track of current index in the filtered list
   const activeIndex = Math.max(
@@ -52,31 +62,38 @@ export const PlayerCoverFlowCarousel: React.FC<PlayerCoverFlowCarouselProps> = (
 
   const activeChar = filteredCharacters[activeIndex] || filteredCharacters[0] || characters[0];
 
-  const handleNavigate = (direction: 'prev' | 'next') => {
-    if (filteredCharacters.length <= 1) return;
-    sounds.playKeyClick();
-    let newIndex = direction === 'next' ? activeIndex + 1 : activeIndex - 1;
-    if (newIndex < 0) newIndex = filteredCharacters.length - 1;
-    if (newIndex >= filteredCharacters.length) newIndex = 0;
+  const handleNavigate = useCallback(
+    (direction: 'prev' | 'next') => {
+      if (filteredCharacters.length <= 1) return;
+      sounds.playKeyClick();
+      let newIndex = direction === 'next' ? activeIndex + 1 : activeIndex - 1;
+      if (newIndex < 0) newIndex = filteredCharacters.length - 1;
+      if (newIndex >= filteredCharacters.length) newIndex = 0;
 
-    const nextChar = filteredCharacters[newIndex];
-    if (nextChar) {
-      onSelect(nextChar);
-    }
-  };
+      const nextChar = filteredCharacters[newIndex];
+      if (nextChar) {
+        onSelect(nextChar);
+      }
+    },
+    [filteredCharacters, activeIndex, onSelect]
+  );
 
-  // Keyboard navigation (ArrowLeft & ArrowRight)
+  const navigateRef = useRef(handleNavigate);
+  navigateRef.current = handleNavigate;
+
+  // Keyboard navigation (ArrowLeft & ArrowRight) bound once
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.key === 'ArrowLeft') {
-        handleNavigate('prev');
+        navigateRef.current('prev');
       } else if (e.key === 'ArrowRight') {
-        handleNavigate('next');
+        navigateRef.current('next');
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeIndex, filteredCharacters]);
+  }, []);
 
   // Touch & Mouse Drag Swipe Handling
   const touchStartXRef = useRef<number | null>(null);
@@ -178,10 +195,14 @@ export const PlayerCoverFlowCarousel: React.FC<PlayerCoverFlowCarouselProps> = (
         onMouseUp={handleMouseUp}
         style={{ perspective: '1100px' }}
       >
-        {/* Stadium Floodlights & Ambient Atmospheric Fog */}
-        <div className="absolute inset-0 pointer-events-none overflow-hidden">
-          <div className="absolute -top-24 left-1/4 w-96 h-96 bg-amber-500/15 rounded-full blur-3xl animate-pulse" />
-          <div className="absolute -top-24 right-1/4 w-96 h-96 bg-sky-500/10 rounded-full blur-3xl" />
+        {/* Stadium Floodlights & Ambient Background (Zero-blur radial gradients) */}
+        <div
+          className="absolute inset-0 pointer-events-none overflow-hidden"
+          style={{
+            backgroundImage:
+              'radial-gradient(circle at 28% 0%, rgba(245, 158, 11, 0.16) 0%, transparent 48%), radial-gradient(circle at 72% 0%, rgba(14, 165, 233, 0.12) 0%, transparent 48%)'
+          }}
+        >
           <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-emerald-950/80 via-emerald-950/30 to-transparent" />
           {/* Turf Pitch Lines */}
           <div className="absolute inset-x-12 bottom-6 h-0.5 bg-white/10" />
@@ -191,7 +212,7 @@ export const PlayerCoverFlowCarousel: React.FC<PlayerCoverFlowCarouselProps> = (
         {/* Carousel Prev / Next Arrow Controls */}
         <button
           onClick={() => handleNavigate('prev')}
-          className="absolute left-2 sm:left-6 z-40 p-2 sm:p-3.5 bg-white/90 hover:bg-white text-neutral-950 border-2 sm:border-3 border-neutral-900 rounded-2xl sm:rounded-3xl shadow-[0_4px_0_0_#171717] active:translate-y-0.5 cursor-pointer transition-all hover:scale-105"
+          className="absolute left-2 sm:left-6 z-40 p-2 sm:p-3.5 bg-white/95 hover:bg-white text-neutral-950 border-2 sm:border-3 border-neutral-900 rounded-2xl sm:rounded-3xl shadow-[0_4px_0_0_#171717] active:translate-y-0.5 cursor-pointer transition-transform hover:scale-105"
           title="Previous Player (ArrowLeft)"
         >
           <ChevronLeft className="w-5 h-5 sm:w-7 sm:h-7 stroke-[3]" />
@@ -199,7 +220,7 @@ export const PlayerCoverFlowCarousel: React.FC<PlayerCoverFlowCarouselProps> = (
 
         <button
           onClick={() => handleNavigate('next')}
-          className="absolute right-2 sm:right-6 z-40 p-2 sm:p-3.5 bg-white/90 hover:bg-white text-neutral-950 border-2 sm:border-3 border-neutral-900 rounded-2xl sm:rounded-3xl shadow-[0_4px_0_0_#171717] active:translate-y-0.5 cursor-pointer transition-all hover:scale-105"
+          className="absolute right-2 sm:right-6 z-40 p-2 sm:p-3.5 bg-white/95 hover:bg-white text-neutral-950 border-2 sm:border-3 border-neutral-900 rounded-2xl sm:rounded-3xl shadow-[0_4px_0_0_#171717] active:translate-y-0.5 cursor-pointer transition-transform hover:scale-105"
           title="Next Player (ArrowRight)"
         >
           <ChevronRight className="w-5 h-5 sm:w-7 sm:h-7 stroke-[3]" />
@@ -210,20 +231,19 @@ export const PlayerCoverFlowCarousel: React.FC<PlayerCoverFlowCarouselProps> = (
           {filteredCharacters.map((char, index) => {
             const offset = index - activeIndex;
 
-            // Only render cards within a visible range of +/- 3 for optimal performance
-            if (Math.abs(offset) > 3) return null;
+            // Only render cards within a visible range of +/- 2 for smooth performance
+            if (Math.abs(offset) > 2) return null;
 
             const isCenter = offset === 0;
             const isLeft = offset < 0;
-            const isRight = offset > 0;
             const absOffset = Math.abs(offset);
 
             // Compute 3D translation & rotation
-            const rotateY = isCenter ? 0 : isLeft ? 32 : -32;
-            const translateX = offset * (window.innerWidth < 640 ? 110 : 200);
+            const rotateY = isCenter ? 0 : isLeft ? 30 : -30;
+            const translateX = offset * (isMobile ? 110 : 200);
             const translateZ = -absOffset * 130;
-            const scale = isCenter ? 1.0 : Math.max(0.72, 1 - absOffset * 0.16);
-            const opacity = isCenter ? 1 : Math.max(0.35, 1 - absOffset * 0.32);
+            const scale = isCenter ? 1.0 : Math.max(0.74, 1 - absOffset * 0.16);
+            const opacity = isCenter ? 1 : Math.max(0.4, 1 - absOffset * 0.3);
             const zIndex = 30 - absOffset * 5;
 
             const charPhoto = getPlayerPhotoUrl(char);
@@ -240,23 +260,24 @@ export const PlayerCoverFlowCarousel: React.FC<PlayerCoverFlowCarouselProps> = (
                   onSelect(char);
                 }}
                 style={{
-                  transform: `translateX(${translateX}px) translateZ(${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`,
+                  transform: `translate3d(${translateX}px, 0, ${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`,
                   zIndex,
                   opacity,
-                  transition: 'all 0.35s cubic-bezier(0.25, 1, 0.5, 1)'
+                  transition: 'transform 0.3s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.3s ease',
+                  willChange: 'transform, opacity'
                 }}
                 className={`absolute w-[230px] sm:w-[290px] h-[340px] sm:h-[440px] rounded-3xl overflow-hidden cursor-pointer border-3 sm:border-4 ${
                   isCenter
                     ? char.hasBallonDor
-                      ? 'border-amber-400 ring-4 ring-amber-400/60 shadow-[0_0_40px_rgba(251,191,36,0.6)]'
-                      : 'border-white ring-4 ring-amber-400/40 shadow-[0_16px_36px_rgba(0,0,0,0.8)]'
-                    : 'border-neutral-700 shadow-xl brightness-75 hover:brightness-100'
+                      ? 'border-amber-400 ring-4 ring-amber-400/60 shadow-[0_0_32px_rgba(251,191,36,0.5)]'
+                      : 'border-white ring-4 ring-amber-400/40 shadow-[0_14px_28px_rgba(0,0,0,0.75)]'
+                    : 'border-neutral-700 shadow-lg opacity-85'
                 }`}
               >
                 {/* Background Card Atmosphere */}
                 <div className="absolute inset-0 bg-gradient-to-b from-neutral-900 via-neutral-950 to-neutral-950">
                   <div
-                    className="absolute inset-0 opacity-30 mix-blend-overlay"
+                    className="absolute inset-0 opacity-30"
                     style={{
                       backgroundImage: `radial-gradient(circle at 50% 30%, ${char.accentColor || '#fbbf24'} 0%, transparent 70%)`
                     }}
@@ -269,8 +290,9 @@ export const PlayerCoverFlowCarousel: React.FC<PlayerCoverFlowCarouselProps> = (
                   <img
                     src={charPhoto}
                     alt={char.name}
-                    className="w-full h-full object-cover object-top rounded-2xl filter drop-shadow-[0_12px_24px_rgba(0,0,0,0.8)]"
-                    loading="eager"
+                    className="w-full h-full object-cover object-top rounded-2xl shadow-lg"
+                    loading={isCenter ? 'eager' : 'lazy'}
+                    decoding="async"
                     onError={(e) => {
                       (e.target as HTMLImageElement).src = '/images/players/kane-9.jpg';
                     }}
@@ -281,7 +303,7 @@ export const PlayerCoverFlowCarousel: React.FC<PlayerCoverFlowCarouselProps> = (
                 {char.hasBallonDor && (
                   <>
                     <div className="absolute top-3 right-3 z-20 flex flex-col items-end gap-1">
-                      <div className="flex items-center gap-1.5 px-2.5 py-1 bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-neutral-950 border border-neutral-900 rounded-xl font-black text-[11px] shadow-sm animate-pulse">
+                      <div className="flex items-center gap-1.5 px-2.5 py-1 bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-neutral-950 border border-neutral-900 rounded-xl font-black text-[11px] shadow-sm">
                         <Trophy className="w-3.5 h-3.5 fill-neutral-950" />
                         <span>Ballon d'Or 🏆</span>
                       </div>
@@ -313,7 +335,7 @@ export const PlayerCoverFlowCarousel: React.FC<PlayerCoverFlowCarouselProps> = (
 
                 {/* Bottom Broadcast Overlay Banner */}
                 <div className="absolute inset-x-0 bottom-0 z-20 p-2.5 sm:p-3 bg-gradient-to-t from-neutral-950 via-neutral-950/95 to-transparent">
-                  <div className="bg-neutral-900/90 border border-neutral-700 rounded-xl p-2 backdrop-blur-md">
+                  <div className="bg-neutral-900/95 border border-neutral-700 rounded-xl p-2">
                     <div className="flex items-center justify-between">
                       <div className="overflow-hidden">
                         <span className="px-1.5 py-0.2 bg-amber-400 text-neutral-950 text-[8px] font-black uppercase rounded">
@@ -510,6 +532,8 @@ export const PlayerCoverFlowCarousel: React.FC<PlayerCoverFlowCarouselProps> = (
                   <img
                     src={getPlayerPhotoUrl(c)}
                     alt={c.name}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover object-top"
                     onError={(e) => {
                       (e.target as HTMLImageElement).src = '/images/players/kane-9.jpg';

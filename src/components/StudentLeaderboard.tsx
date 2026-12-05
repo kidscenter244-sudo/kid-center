@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { CHARACTERS, getPlayerPhotoUrl } from '../data/characters';
@@ -11,32 +11,38 @@ export const StudentLeaderboard: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState<'coins' | 'dailyStreak' | 'accuracy' | 'solved'>('coins');
 
+  const sortedStudents = useMemo(() => {
+    const getDaily = (stdEmail: string, rowDaily: number) => {
+      if (user?.email && user.email.toLowerCase() === stdEmail.toLowerCase()) {
+        return user.stats?.dailyStreak ?? rowDaily ?? 0;
+      }
+      return rowDaily ?? 0;
+    };
+
+    return [...studentRoster].sort((a, b) => {
+      if (sortBy === 'coins') return b.coins - a.coins;
+      if (sortBy === 'dailyStreak') {
+        return getDaily(b.email, b.dailyStreak) - getDaily(a.email, a.dailyStreak) || b.coins - a.coins;
+      }
+      if (sortBy === 'accuracy') return b.accuracy - a.accuracy;
+      return b.totalSolved - a.totalSolved;
+    });
+  }, [studentRoster, sortBy, user?.email, user?.stats?.dailyStreak]);
+
+  const filteredStudents = useMemo(() => {
+    const q = searchTerm.toLowerCase();
+    if (!q) return sortedStudents;
+    return sortedStudents.filter(
+      (s) => s.name.toLowerCase().includes(q) || s.email.toLowerCase().includes(q)
+    );
+  }, [sortedStudents, searchTerm]);
+
   const getDailyStreakForRow = (stdEmail: string, rowDaily: number) => {
     if (user?.email && user.email.toLowerCase() === stdEmail.toLowerCase()) {
       return user.stats?.dailyStreak ?? rowDaily ?? 0;
     }
     return rowDaily ?? 0;
   };
-
-  // Sort students with #1 on top
-  const sortedStudents = [...studentRoster].sort((a, b) => {
-    if (sortBy === 'coins') return b.coins - a.coins;
-    if (sortBy === 'dailyStreak') {
-      return (
-        getDailyStreakForRow(b.email, b.dailyStreak) - getDailyStreakForRow(a.email, a.dailyStreak) ||
-        b.coins - a.coins
-      );
-    }
-    if (sortBy === 'accuracy') return b.accuracy - a.accuracy;
-    return b.totalSolved - a.totalSolved;
-  });
-
-  const filteredStudents = sortedStudents.filter((s) => {
-    return (
-      s.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.email.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-  });
 
   const top3 = sortedStudents.slice(0, 3);
 
@@ -53,6 +59,8 @@ export const StudentLeaderboard: React.FC = () => {
       <img
         src={getPlayerPhotoUrl(char)}
         alt={name}
+        loading="lazy"
+        decoding="async"
         className="w-full h-full object-cover object-top"
         onError={(e) => {
           (e.target as HTMLImageElement).src = '/images/players/kane-9.jpg';
@@ -348,6 +356,8 @@ export const StudentLeaderboard: React.FC = () => {
                               <img
                                 src={getPlayerPhotoUrl(char)}
                                 alt={char.name}
+                                loading="lazy"
+                                decoding="async"
                                 className="w-full h-full object-cover object-top"
                                 onError={(e) => {
                                   (e.target as HTMLImageElement).src = '/images/players/kane-9.jpg';

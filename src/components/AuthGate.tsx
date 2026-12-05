@@ -19,51 +19,71 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onSuccess }) => {
   const [nickname, setNickname] = useState('');
   const [teacherPasscode, setTeacherPasscode] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showTeacherPasscode, setShowTeacherPasscode] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
   const handleStudentLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     sounds.playKeyClick();
     setErrorMsg('');
-    const res = await login(email, password);
-    if (!res.success) {
-      setErrorMsg(res.message);
-      sounds.playWrong();
-    } else {
-      setSuccessMsg(res.message);
-      sounds.playCorrect();
-      setTimeout(onSuccess, 500);
+    setIsSubmitting(true);
+    try {
+      const res = await login(email, password);
+      if (!res.success) {
+        setErrorMsg(res.message);
+        sounds.playWrong();
+      } else {
+        setSuccessMsg(res.message);
+        sounds.playCorrect();
+        setTimeout(onSuccess, 250);
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   const handleStudentRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     sounds.playKeyClick();
     setErrorMsg('');
-    const res = await register(email, password, nickname);
-    if (!res.success) {
-      setErrorMsg(res.message);
-      sounds.playWrong();
-    } else {
-      setSuccessMsg(res.message);
-      sounds.playCorrect();
-      setTimeout(onSuccess, 500);
+    setIsSubmitting(true);
+    try {
+      const res = await register(email, password, nickname);
+      if (!res.success) {
+        setErrorMsg(res.message);
+        sounds.playWrong();
+      } else {
+        setSuccessMsg(res.message);
+        sounds.playCorrect();
+        setTimeout(onSuccess, 250);
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   const handleTeacherSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     sounds.playKeyClick();
     setErrorMsg('');
-    const res = await teacherLogin(teacherPasscode);
-    if (!res.success) {
-      setErrorMsg(res.message);
-      sounds.playWrong();
-    } else {
-      setSuccessMsg(t('Teacher Portal Access Granted!', 'تم الدخول إلى بوابة المعلم بنجاح!'));
-      sounds.playUnlock();
-      setTimeout(onSuccess, 500);
+    setIsSubmitting(true);
+    try {
+      const res = await teacherLogin(teacherPasscode);
+      if (!res.success) {
+        setErrorMsg(res.message);
+        sounds.playWrong();
+      } else {
+        setSuccessMsg(t('Teacher Portal Access Granted!', 'تم الدخول إلى بوابة المعلم بنجاح!'));
+        sounds.playUnlock();
+        setTimeout(onSuccess, 250);
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -74,19 +94,21 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onSuccess }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-neutral-950/95 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto select-none">
-      {/* Background Cyber Glows */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-amber-500/15 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute -bottom-32 right-1/4 w-[450px] h-[450px] bg-sky-500/15 rounded-full blur-3xl" />
-        <div
-          className="absolute inset-0 opacity-[0.04]"
-          style={{
-            backgroundImage: 'radial-gradient(#ffffff 1.5px, transparent 1.5px)',
-            backgroundSize: '24px 24px'
-          }}
-        />
-      </div>
+    <div
+      className="fixed inset-0 z-50 bg-neutral-950 flex items-center justify-center p-3 sm:p-6 overflow-y-auto select-none"
+      style={{
+        backgroundImage:
+          'radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.16) 0%, transparent 52%), radial-gradient(circle at 80% 100%, rgba(14, 165, 233, 0.12) 0%, transparent 45%)'
+      }}
+    >
+      {/* Lightweight Subtle Dot Grid */}
+      <div
+        className="absolute inset-0 pointer-events-none opacity-[0.04]"
+        style={{
+          backgroundImage: 'radial-gradient(#ffffff 1.5px, transparent 1.5px)',
+          backgroundSize: '24px 24px'
+        }}
+      />
 
       {/* Main Authentication Card */}
       <div className="w-full max-w-md sm:max-w-lg bg-white border-3 border-neutral-900 rounded-3xl shadow-[0_16px_0_0_#171717] overflow-hidden flex flex-col relative z-10 my-4 animate-in zoom-in-95 duration-200">
@@ -350,22 +372,36 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onSuccess }) => {
                 <div className="relative">
                   <KeyRound className="w-4 h-4 text-neutral-400 absolute left-3.5 top-3.5" />
                   <input
-                    type="password"
+                    type={showTeacherPasscode ? 'text' : 'password'}
                     required
                     value={teacherPasscode}
                     onChange={(e) => setTeacherPasscode(e.target.value)}
                     placeholder="••••••••••••"
                     dir="ltr"
-                    className="w-full pl-10 pr-4 py-3 bg-neutral-50 focus:bg-white border-2 border-neutral-900 rounded-2xl font-mono font-bold text-base text-neutral-900 focus:outline-none focus:ring-2 focus:ring-amber-400 shadow-xs"
+                    autoComplete="off"
+                    className="w-full pl-10 pr-11 py-3 bg-neutral-50 focus:bg-white border-2 border-neutral-900 rounded-2xl font-mono font-bold text-base text-neutral-900 focus:outline-none focus:ring-2 focus:ring-amber-400 shadow-xs"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowTeacherPasscode((v) => !v)}
+                    className="absolute right-3.5 top-3 text-neutral-400 hover:text-neutral-700 cursor-pointer"
+                    aria-label={showTeacherPasscode ? 'Hide passcode' : 'Show passcode'}
+                  >
+                    {showTeacherPasscode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
                 </div>
               </div>
 
               <button
                 type="submit"
-                className="w-full py-3.5 bg-neutral-900 hover:bg-neutral-800 text-amber-400 border-2 border-neutral-900 rounded-2xl font-black text-sm uppercase tracking-wider cursor-pointer shadow-[0_4px_0_0_#171717] active:translate-y-0.5 transition-all flex items-center justify-center gap-2 mt-2"
+                disabled={isSubmitting}
+                className="w-full py-3.5 bg-neutral-900 hover:bg-neutral-800 disabled:opacity-60 text-amber-400 border-2 border-neutral-900 rounded-2xl font-black text-sm uppercase tracking-wider cursor-pointer shadow-[0_4px_0_0_#171717] active:translate-y-0.5 transition-all flex items-center justify-center gap-2 mt-2"
               >
-                <span>{t('Access Teacher Dashboard', 'دخول لوحة المعلم')}</span>
+                <span>
+                  {isSubmitting
+                    ? t('Verifying...', 'جاري التحقق...')
+                    : t('Access Teacher Dashboard', 'دخول لوحة المعلم')}
+                </span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </form>

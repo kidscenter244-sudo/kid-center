@@ -110,8 +110,8 @@ function MainAppContent() {
     return <AuthGate onSuccess={handleAuthGateSuccess} />;
   }
 
-  // 2. The 5-Second Cinematic Entrance Splash (disappears after 5 seconds!)
-  if (showCinematicSplash) {
+  // 2. The 5-Second Cinematic Entrance Splash (students only; teachers go straight to portal)
+  if (showCinematicSplash && !isTeacher) {
     return <CinematicIntroSplash onComplete={handleCinematicSplashComplete} />;
   }
 

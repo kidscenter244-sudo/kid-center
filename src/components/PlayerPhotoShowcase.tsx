@@ -88,12 +88,15 @@ export const PlayerPhotoShowcase: React.FC<PlayerPhotoShowcaseProps> = ({
         }`}
       >
         {/* Pitch / Stadium Atmosphere Background */}
-        <div className="absolute inset-0 bg-gradient-to-b from-neutral-950 via-neutral-900 to-neutral-950">
-          {/* Stadium Floodlights & Beam Effects */}
-          <div className="absolute -top-12 -left-12 w-48 h-48 bg-white/10 rounded-full blur-2xl" />
-          <div className="absolute -top-12 -right-12 w-48 h-48 bg-amber-400/15 rounded-full blur-2xl" />
+        <div
+          className="absolute inset-0 bg-gradient-to-b from-neutral-950 via-neutral-900 to-neutral-950"
+          style={{
+            backgroundImage:
+              'radial-gradient(circle at 15% 5%, rgba(255,255,255,0.09) 0%, transparent 40%), radial-gradient(circle at 85% 5%, rgba(251,191,36,0.14) 0%, transparent 42%)'
+          }}
+        >
           <div
-            className="absolute inset-0 opacity-25 mix-blend-overlay"
+            className="absolute inset-0 opacity-25"
             style={{
               backgroundImage: `radial-gradient(circle at 50% 30%, ${character.accentColor || '#fbbf24'} 0%, transparent 70%)`
             }}
@@ -109,7 +112,8 @@ export const PlayerPhotoShowcase: React.FC<PlayerPhotoShowcaseProps> = ({
               src={photoSrc}
               alt={character.name}
               onError={() => setImgError(true)}
-              className="w-full h-full object-cover object-top rounded-2xl filter drop-shadow-[0_12px_20px_rgba(0,0,0,0.7)] transition-transform duration-300 group-hover:scale-102"
+              decoding="async"
+              className="w-full h-full object-cover object-top rounded-2xl shadow-xl transition-transform duration-300 group-hover:scale-102"
               loading="eager"
             />
           ) : (
@@ -134,12 +138,12 @@ export const PlayerPhotoShowcase: React.FC<PlayerPhotoShowcaseProps> = ({
         {/* Ballon d'Or Floating Golden Trophy (If Character is a Ballon d'Or Legend) */}
         {character.hasBallonDor && (
           <div className="absolute top-3 right-3 sm:top-4 sm:right-4 z-20 flex flex-col items-end gap-1">
-            <div className="flex items-center gap-1.5 px-2.5 py-1 bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-neutral-950 border-2 border-neutral-900 rounded-xl font-black text-[11px] sm:text-xs shadow-[0_3px_0_0_#171717] animate-pulse">
+            <div className="flex items-center gap-1.5 px-2.5 py-1 bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-neutral-950 border-2 border-neutral-900 rounded-xl font-black text-[11px] sm:text-xs shadow-[0_3px_0_0_#171717]">
               <Trophy className="w-3.5 h-3.5 fill-neutral-950" />
               <span>Ballon d'Or 🏆</span>
             </div>
             {character.ballonDorPower && (
-              <span className="px-2 py-0.5 bg-neutral-900/90 text-amber-300 border border-amber-400/80 rounded-lg text-[9px] font-black backdrop-blur-xs">
+              <span className="px-2 py-0.5 bg-neutral-900/95 text-amber-300 border border-amber-400/80 rounded-lg text-[9px] font-black">
                 {character.ballonDorPower.badge}
               </span>
             )}
@@ -147,7 +151,7 @@ export const PlayerPhotoShowcase: React.FC<PlayerPhotoShowcaseProps> = ({
         )}
 
         {/* Top Left Player Card OVR Badge */}
-        <div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-20 flex flex-col items-center bg-neutral-900/90 border-2 border-amber-400 rounded-2xl px-2.5 py-1.5 shadow-[0_4px_0_0_#171717] backdrop-blur-xs">
+        <div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-20 flex flex-col items-center bg-neutral-900/95 border-2 border-amber-400 rounded-2xl px-2.5 py-1.5 shadow-[0_4px_0_0_#171717]">
           <span className="font-mono text-xl sm:text-2xl font-black text-amber-400 leading-none">
             {overallRating}
           </span>
@@ -163,7 +167,7 @@ export const PlayerPhotoShowcase: React.FC<PlayerPhotoShowcaseProps> = ({
         {/* Bottom Broadcast Banner with Player Real Name & Title */}
         {showDetailsOverlay && (
           <div className="absolute inset-x-0 bottom-0 z-20 p-3 sm:p-4 bg-gradient-to-t from-neutral-950 via-neutral-950/90 to-transparent">
-            <div className="bg-neutral-900/90 border-2 border-neutral-700 rounded-2xl p-3 shadow-lg backdrop-blur-md">
+            <div className="bg-neutral-900/95 border-2 border-neutral-700 rounded-2xl p-3 shadow-lg">
               <div className="flex items-center justify-between gap-2">
                 <div className="overflow-hidden">
                   <div className="flex items-center gap-1.5">
